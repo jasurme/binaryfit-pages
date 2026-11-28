@@ -61,11 +61,13 @@ if (appOrigin) {
     $('#trainerList').textContent = 'Open BinaryFit to view trainer schedules.';
   }
 
-  // Keep the published catalog visible while Azure wakes up or is unavailable.
-  Promise.all([
-    loadPublicJson(appOrigin + '/api/plans'),
-    loadPublicJson(appOrigin + '/api/trainers'),
-  ]).then(([plans, trainers]) => renderCatalog(plans, trainers)).catch(() => {});
+  if (document.body.hasAttribute('data-live-catalog')) {
+    // Keep the published catalog visible while Azure wakes up or is unavailable.
+    Promise.all([
+      loadPublicJson(appOrigin + '/api/plans'),
+      loadPublicJson(appOrigin + '/api/trainers'),
+    ]).then(([plans, trainers]) => renderCatalog(plans, trainers)).catch(() => {});
+  }
 } else {
   const [plans, trainers, me] = await Promise.all([
     api('/plans'),
