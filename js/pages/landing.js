@@ -46,13 +46,22 @@ function renderCatalog(plans, trainers) {
     </div>`));
 }
 
-async function loadPublicJson(url) {
-  const response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(9000) });
+async function loadPublicJson(url, credentials = 'omit') {
+  const response = await fetch(url, { credentials, signal: AbortSignal.timeout(9000) });
   if (!response.ok) throw new Error('The public catalog is unavailable');
   return response.json();
 }
 
 if (appOrigin) {
+  // Start the live reads while the published catalog loads. The anonymous
+  // plans preload uses the same credentials mode as this cross-origin fetch.
+  const liveCatalog = document.body.hasAttribute('data-live-catalog')
+    ? Promise.all([
+      loadPublicJson(appOrigin + '/api/plans', 'same-origin'),
+      loadPublicJson(appOrigin + '/api/trainers'),
+    ]).catch(() => null)
+    : null;
+
   try {
     const { plans, trainers } = await loadPublicJson(new URL('../../catalog.json', import.meta.url));
     renderCatalog(plans, trainers);
@@ -61,13 +70,9 @@ if (appOrigin) {
     $('#trainerList').textContent = 'Open BinaryFit to view trainer schedules.';
   }
 
-  if (document.body.hasAttribute('data-live-catalog')) {
-    // Keep the published catalog visible while Azure wakes up or is unavailable.
-    Promise.all([
-      loadPublicJson(appOrigin + '/api/plans'),
-      loadPublicJson(appOrigin + '/api/trainers'),
-    ]).then(([plans, trainers]) => renderCatalog(plans, trainers)).catch(() => {});
-  }
+  liveCatalog?.then((catalog) => {
+    if (catalog) renderCatalog(...catalog);
+  }).catch(() => {});
 } else {
   const [plans, trainers, me] = await Promise.all([
     api('/plans'),
