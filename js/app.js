@@ -48,8 +48,25 @@ export class ApiError extends Error {
   }
 }
 
+export const apiOrigin = document.body.dataset.apiOrigin || '';
+
+async function fetchApi(url, options) {
+  if (!apiOrigin || !['GET', 'HEAD'].includes(options.method)) return fetch(url, options);
+
+  // A Pages document can load while the Azure app is still starting.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(url, { ...options, signal: AbortSignal.timeout(16000) });
+      if (attempt === 3 || ![502, 503, 504].includes(response.status)) return response;
+    } catch (err) {
+      if (attempt === 3) throw err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+}
+
 export async function api(path, { method = 'GET', body, query } = {}) {
-  let url = `/api${path}`;
+  let url = `${apiOrigin}/api${path}`;
   if (query) {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
@@ -57,9 +74,9 @@ export async function api(path, { method = 'GET', body, query } = {}) {
     }
     if ([...params].length) url += `?${params}`;
   }
-  const res = await fetch(url, {
+  const res = await fetchApi(url, {
     method,
-    credentials: 'same-origin',
+    credentials: apiOrigin ? 'include' : 'same-origin',
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
@@ -264,8 +281,15 @@ export async function initPage({ role } = {}) {
   let user;
   try {
     user = await api('/auth/me');
-  } catch {
-    window.location.href = `/login.html?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  } catch (err) {
+    if (!apiOrigin || err.status === 401) {
+      window.location.href = `/login.html?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+    } else {
+      render('main', html`<div class="alert alert-warning my-4" role="alert">
+        BinaryFit could not load your account.
+        <a href="${window.location.pathname + window.location.search}" class="alert-link">Try again</a>
+      </div>`);
+    }
     return new Promise(() => {});
   }
   const allowed = Array.isArray(role) ? role : role ? [role] : null;

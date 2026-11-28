@@ -1,7 +1,7 @@
-import { api, html, render, krw, avatar, $ } from '../app.js';
+import { api, apiOrigin, html, render, krw, avatar, $ } from '../app.js';
 
 const appOrigin = document.body.dataset.appOrigin || '';
-const registrationUrl = appOrigin + '/register.html';
+const registrationUrl = (apiOrigin ? '' : appOrigin) + '/register.html';
 
 function renderCatalog(plans, trainers) {
   $('#statTrainers').textContent = trainers.length;

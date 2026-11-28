@@ -1,0 +1,177 @@
+// Demo card entry and selection for member checkout and profile settings.
+import { apiOrigin, html, render, $ } from './app.js';
+
+const digits = (value) => String(value ?? '').replace(/\D/g, '');
+
+// A card that always "works" in the demo, shown as the placeholder hint.
+export const DEMO_CARD = '4242 4242 4242 4242';
+
+const FIELDS = ['cardNumber', 'cardExpiry', 'cardCvc'];
+
+// The markup, dropped into a checkout panel or modal body.
+export function cardFields({ save = false } = {}) {
+  if (apiOrigin) {
+    return html`<div class="card-fields" data-demo-card>
+      <div class="fw-semibold"><i class="bi bi-credit-card-2-front me-2 text-brand"></i>Demo card ending in 4242</div>
+      <div class="form-text">This class project simulates the charge.${save ? ' The card will be saved for future demo payments.' : ''}</div>
+    </div>`;
+  }
+  return html`
+    <div class="card-fields" data-card-fields>
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="fw-semibold"><i class="bi bi-credit-card-2-front me-2 text-brand"></i>Card details</span>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle ms-auto">Demo card</span>
+      </div>
+      <div class="row g-2">
+        <div class="col-12">
+          <label class="form-label small mb-1" for="cardNumber">Card number</label>
+          <input class="form-control" id="cardNumber" name="cardNumber" type="text" inputmode="numeric"
+                 autocomplete="off" placeholder="${DEMO_CARD}" maxlength="19" spellcheck="false">
+          <div class="invalid-feedback" data-error="cardNumber"></div>
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-1" for="cardExpiry">Expiry</label>
+          <input class="form-control" id="cardExpiry" name="cardExpiry" type="text" inputmode="numeric"
+                 autocomplete="off" placeholder="MM/YY" maxlength="5" spellcheck="false">
+          <div class="invalid-feedback" data-error="cardExpiry"></div>
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-1" for="cardCvc">CVC</label>
+          <input class="form-control" id="cardCvc" name="cardCvc" type="text" inputmode="numeric"
+                 autocomplete="off" placeholder="123" maxlength="3" spellcheck="false">
+          <div class="invalid-feedback" data-error="cardCvc"></div>
+        </div>
+      </div>
+      <div class="form-text">Use test card ${DEMO_CARD}, a future expiry and CVC 123.</div>
+      ${save ? html`<div class="form-text">Saved cards display the last four digits and expiry.</div>` : ''}
+    </div>`;
+}
+
+// Retypes `input` through `format` while keeping the caret after the same
+// digit, so editing the middle of a grouped number still behaves.
+function reformat(input, format) {
+  const caret = input.selectionStart ?? input.value.length;
+  const digitsBefore = digits(input.value.slice(0, caret)).length;
+  input.value = format(input.value);
+  let seen = 0;
+  let position = input.value.length;
+  if (digitsBefore === 0) position = 0;
+  else {
+    for (let i = 0; i < input.value.length; i += 1) {
+      if (/\d/.test(input.value[i])) seen += 1;
+      if (seen === digitsBefore) { position = i + 1; break; }
+    }
+  }
+  input.setSelectionRange(position, position);
+}
+
+const groupNumber = (value) => digits(value).slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+const groupExpiry = (value) => {
+  const d = digits(value).slice(0, 4);
+  return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+};
+
+// Live formatting as the member types. Call once, after the fields are in the DOM.
+export function wireCard(root = document) {
+  const number = $('#cardNumber', root);
+  if (!number) return;
+  const pairs = [
+    [number, groupNumber],
+    [$('#cardExpiry', root), groupExpiry],
+    [$('#cardCvc', root), (v) => digits(v).slice(0, 3)],
+  ];
+  for (const [input, format] of pairs) {
+    input.addEventListener('input', () => {
+      reformat(input, format);
+      input.classList.remove('is-invalid');
+    });
+  }
+}
+
+// Empties the fields and clears any errors, so a reopened dialog starts fresh.
+export function resetCard(root = document) {
+  for (const id of FIELDS) {
+    const input = $(`#${id}`, root);
+    if (!input) continue;
+    input.value = '';
+    input.classList.remove('is-invalid');
+  }
+}
+
+// Format-only checks. Returns { field: message } for whatever is wrong.
+function cardErrors(root) {
+  const errors = {};
+  const number = digits($('#cardNumber', root)?.value);
+  if (!number) errors.cardNumber = 'Enter your card number';
+  else if (number.length !== 16) errors.cardNumber = `A card number is 16 digits — you entered ${number.length}`;
+
+  const expiry = ($('#cardExpiry', root)?.value || '').trim();
+  const parts = expiry.match(/^(\d{2})\/(\d{2})$/);
+  const month = parts && Number(parts[1]);
+  if (!expiry) errors.cardExpiry = 'Enter the expiry date';
+  else if (!parts || month < 1 || month > 12) errors.cardExpiry = 'Use the format MM/YY';
+  // Valid through the last day of the printed month.
+  else if (new Date(2000 + Number(parts[2]), month, 1) <= new Date()) errors.cardExpiry = 'This card has expired';
+
+  const cvc = digits($('#cardCvc', root)?.value);
+  if (!cvc) errors.cardCvc = 'Enter the code';
+  else if (cvc.length !== 3) errors.cardCvc = 'The code is 3 digits';
+
+  return errors;
+}
+
+// Validates and returns the card to send, or null once the errors are shown.
+export function readCard(root = document) {
+  if ($('[data-demo-card]', root)) {
+    const year = String(new Date().getFullYear() + 2).slice(-2);
+    return { number: digits(DEMO_CARD), expiry: `12/${year}`, cvc: '123' };
+  }
+  const errors = cardErrors(root);
+  for (const id of FIELDS) {
+    const input = $(`#${id}`, root);
+    if (!input) continue;
+    input.classList.toggle('is-invalid', Boolean(errors[id]));
+    const feedback = $(`[data-error="${id}"]`, root);
+    if (feedback) feedback.textContent = errors[id] || '';
+  }
+  const first = FIELDS.find((id) => errors[id]);
+  if (first) {
+    $(`#${first}`, root)?.focus();
+    return null;
+  }
+  return {
+    number: digits($('#cardNumber', root).value),
+    expiry: $('#cardExpiry', root).value.trim(),
+    cvc: digits($('#cardCvc', root).value),
+  };
+}
+
+export const cardLabel = (card) => `Demo card ending in ${card.lastFour}`;
+
+// The API lists the default card first. Expired cards remain in the profile.
+export function renderPaymentMethod(root, cards) {
+  const usable = cards.filter((card) => !card.isExpired);
+  render(root, html`
+    ${usable.length ? html`<label class="form-label fw-semibold" for="checkoutCard">Payment method</label>
+      <select class="form-select" id="checkoutCard">
+        ${usable.map((card) => html`<option value="${card.paymentCardId}">
+          ${cardLabel(card)} · ${card.expiry}${card.isDefault ? ' (default)' : ''}
+        </option>`)}
+        <option value="">${apiOrigin ? 'Use a new demo card' : 'Use a different card'}</option>
+      </select>
+      <div class="form-text mb-3">Simulated payment</div>` : ''}
+    <div data-new-card class="${usable.length ? 'd-none' : ''}">${cardFields()}</div>`);
+  wireCard(root);
+  const select = $('#checkoutCard', root);
+  select?.addEventListener('change', () => {
+    $('[data-new-card]', root).classList.toggle('d-none', Boolean(select.value));
+    resetCard(root);
+  });
+}
+
+export function readPaymentMethod(root) {
+  const saved = $('#checkoutCard', root)?.value;
+  if (saved) return { paymentCardId: Number(saved) };
+  const card = readCard(root);
+  return card && { card };
+}

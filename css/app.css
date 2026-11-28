@@ -394,3 +394,6 @@ body.page-leave .pay-success-card {
 .username-status .ok { color: #047857; }
 .username-status .bad { color: #b42318; }
 .username-suggestion { border: 0; background: var(--brand-soft); color: var(--brand-dark); border-radius: 999px; padding: 0.1rem 0.6rem; margin: 0.2rem 0.25rem 0 0; font-size: 0.8rem; }
+[data-api-origin] [data-azure-credentials] > :not(iframe) {
+  display: none;
+}

@@ -2,20 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://app.gym.tightspace.xyz; frame-src https://app.gym.tightspace.xyz; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BinaryFit Gym · Memberships &amp; Personal Training</title>
-  <link rel="icon" href="./img/favicon.svg">
-  <link rel="stylesheet" href="./vendor/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="./vendor/bootstrap-icons/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="./css/app.css">
+  <link rel="icon" href="/img/favicon.svg">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/app.css">
 </head>
-<body data-app-origin="https://app.gym.tightspace.xyz" data-live-catalog>
+<body data-api-origin="https://app.gym.tightspace.xyz" data-app-origin="https://app.gym.tightspace.xyz" data-live-catalog>
   <nav class="navbar navbar-expand navbar-dark app-nav">
     <div class="container">
-      <a class="navbar-brand d-flex align-items-center" href="./"><span class="brand-mark"><i class="bi bi-lightning-charge-fill"></i></span>BinaryFit</a>
+      <a class="navbar-brand d-flex align-items-center" href="/"><span class="brand-mark"><i class="bi bi-lightning-charge-fill"></i></span>BinaryFit</a>
       <div class="d-flex gap-2" id="authLinks">
-        <a class="btn btn-outline-light btn-sm" href="https://app.gym.tightspace.xyz/login.html">Log in</a>
-        <a class="btn btn-light btn-sm text-brand fw-semibold" href="https://app.gym.tightspace.xyz/register.html">Join now</a>
+        <a class="btn btn-outline-light btn-sm" href="/login.html">Log in</a>
+        <a class="btn btn-light btn-sm text-brand fw-semibold" href="/register.html">Join now</a>
       </div>
     </div>
   </nav>
@@ -28,7 +29,7 @@
           <h1 class="display-5 fw-bold">Train with the right coach, at the right time.</h1>
           <p class="lead my-4">Pick a membership, then book a trainer whenever you want one — paid per session.</p>
           <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-light btn-lg text-brand fw-semibold" href="https://app.gym.tightspace.xyz/register.html">Become a member</a>
+            <a class="btn btn-light btn-lg text-brand fw-semibold" href="/register.html">Become a member</a>
             <a class="btn btn-outline-light btn-lg" href="#plans">See plans</a>
           </div>
         </div>
@@ -79,7 +80,7 @@
     </div>
   </footer>
 
-  <script src="./vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <script type="module" src="./js/pages/landing.js"></script>
+  <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="/js/pages/landing.js"></script>
 </body>
 </html>

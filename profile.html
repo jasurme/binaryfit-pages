@@ -1,4 +1,106 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><title>Open BinaryFit</title>
-<p><a href="https://app.gym.tightspace.xyz/profile.html">Continue to BinaryFit</a></p>
-<script src="js/continue-to-app.js" defer></script></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://app.gym.tightspace.xyz; frame-src https://app.gym.tightspace.xyz; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My profile · BinaryFit</title>
+  <link rel="icon" href="/img/favicon.svg">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body data-api-origin="https://app.gym.tightspace.xyz">
+  <main class="container py-4">
+    <h1 class="page-title h3 mb-1">My profile</h1>
+    <p class="page-subtitle mb-4">Manage your account.</p>
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card">
+          <div class="card-header">Details</div>
+          <div class="card-body">
+            <form id="profileForm" novalidate>
+              <div class="row g-3">
+                <div class="col-sm-6"><label class="form-label">First name</label><input class="form-control" name="firstName" required></div>
+                <div class="col-sm-6"><label class="form-label">Last name</label><input class="form-control" name="lastName" required></div>
+                <div class="col-sm-6"><label class="form-label">Email</label><input class="form-control" name="email" disabled></div>
+                <div class="col-sm-6"><label class="form-label">Phone</label><input class="form-control" name="phone" type="tel"></div>
+                <div class="col-sm-6 member-only"><label class="form-label">Date of birth</label><input class="form-control" name="dateOfBirth" type="date"></div>
+                <div class="col-sm-6 member-only"><label class="form-label">Member since</label><input class="form-control" name="joinedOn" disabled></div>
+                <div class="col-sm-6 member-only"><label class="form-label">Emergency contact</label><input class="form-control" name="emergencyContactName"></div>
+                <div class="col-sm-6 member-only"><label class="form-label">Emergency phone</label><input class="form-control" name="emergencyContactPhone" type="tel"></div>
+                <div class="col-12 trainer-only"><label class="form-label">Bio (shown to members)</label><textarea class="form-control" name="bio" rows="3" maxlength="500"></textarea></div>
+              </div>
+              <button class="btn btn-primary mt-4" type="submit">Save changes</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <section class="card mb-4 d-none" id="paymentCards">
+          <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <span><i class="bi bi-credit-card me-2 text-brand"></i>Payment cards</span>
+            <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#addCardModal">Add demo card</button>
+          </div>
+          <div class="card-body">
+            <p class="small text-secondary mb-3">Your default card is selected at checkout.</p>
+            <div id="savedCards" aria-live="polite">Loading payment cards…</div>
+          </div>
+        </section>
+        <div class="card mb-4 social-only">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-chat-heart me-2 text-brand"></i>Social profile</span>
+            <a class="small" id="viewProfile" href="/social/">View profile</a>
+          </div>
+          <div class="card-body">
+            <form id="socialForm" novalidate>
+              <div class="mb-3 username-field">
+                <label class="form-label" for="username">Username</label>
+                <div class="input-group has-validation"><span class="input-group-text">@</span>
+                  <input class="form-control" id="username" name="username" autocapitalize="none" spellcheck="false" maxlength="30"></div>
+                <div class="username-status" id="usernameStatus" aria-live="polite"><span class="text-secondary">Letters, numbers, periods and underscores.</span></div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="socialBio">Bio</label>
+                <textarea class="form-control" id="socialBio" name="socialBio" rows="2" maxlength="160" placeholder="Say something about your training"></textarea>
+                <div class="form-text"><span id="bioCount">0</span>/160</div>
+              </div>
+              <button class="btn btn-outline-primary" type="submit">Save social profile</button>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">Change password</div>
+          <div class="card-body">
+            <form id="passwordForm" novalidate>
+              <div data-azure-credentials>
+                <div class="mb-3"><label class="form-label">Current password</label><input class="form-control" name="currentPassword" type="password" autocomplete="current-password" required disabled></div>
+                <div class="mb-3"><label class="form-label">New password</label><input class="form-control" name="newPassword" type="password" autocomplete="new-password" required disabled>
+                  <div class="form-text">At least 8 characters, with a letter and a digit.</div></div>
+              </div>
+              <button class="btn btn-outline-primary" type="submit">Update password</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div class="modal fade" id="addCardModal" tabindex="-1" aria-labelledby="addCardTitle">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="addCardForm" novalidate>
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="addCardTitle">Add a demo card</h2>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="addCardFields"></div>
+        <div class="modal-footer">
+          <button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save demo card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="/js/pages/profile.js"></script>
+</body>
+</html>
