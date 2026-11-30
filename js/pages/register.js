@@ -1,18 +1,37 @@
 import {
   api, html, render, busy, formValues, showFieldErrors, clearFieldErrors, krw, fmtDate, isoDate, $, $$, queryParam,
-  paymentComplete,
+  paymentComplete, showError,
 } from '../app.js';
 import { wireUsernameCheck, suggestFromName } from '../username-check.js';
 import { cardFields, wireCard, readCard } from '../card-form.js';
-import { secureFields } from '../secure-fields.js';
+import { secureFields } from '../secure-fields.js?v=signup-cards';
 
 // Three steps, one request at the end: the account, the membership and its
 // payment are created together, so nobody joins without a paid plan.
-const state = { details: null, planId: Number(queryParam('plan')) || null, plans: [] };
-const submitCredentials = secureFields($('#detailsForm'), 'register');
+const state = { step: 1, details: null, planId: Number(queryParam('plan')) || null, plans: [] };
+const detailsForm = $('#detailsForm');
+const registrationFields = $('#registrationFields');
+const submitCredentials = secureFields(detailsForm, 'register', {
+  container: registrationFields,
+  title: 'Secure BinaryFit signup fields',
+  onEnter: () => {
+    if (state.step === 3) $('#payBtn').click();
+    else if (state.step === 1 && !$('#detailsContinue').disabled) detailsForm.requestSubmit($('#detailsContinue'));
+  },
+});
+if (submitCredentials) {
+  registrationFields.hidden = false;
+  $('#localPassword').hidden = true;
+  $('#cardBox').hidden = true;
+}
 
 function show(step) {
+  state.step = step;
   $$('[data-panel]').forEach((el) => { el.hidden = el.dataset.panel !== String(step); });
+  if (submitCredentials) {
+    registrationFields.hidden = step === 2;
+    if (step !== 2) submitCredentials({ step }, 'show').catch(showError);
+  }
   $$('#steps li').forEach((li) => {
     const n = Number(li.dataset.step);
     li.classList.toggle('active', n === step);
@@ -37,7 +56,7 @@ for (const id of ['#firstName', '#lastName']) {
   });
 }
 
-$('#detailsForm').addEventListener('submit', async (event) => {
+detailsForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.target;
   clearFieldErrors(form);
@@ -109,21 +128,23 @@ $('#toPayment').addEventListener('click', () => {
 });
 
 // ---- Step 3: pay and create the account ---------------------------------
-render('#cardBox', html`${cardFields({ save: true })}
-  <div class="small text-secondary mt-2">This demo card will be your default for future payments.</div>`);
-wireCard();
+if (!submitCredentials) {
+  render('#cardBox', html`${cardFields({ save: true, testOnly: true })}
+    <div class="small text-secondary mt-2">This demo card will be your default for future payments.</div>`);
+  wireCard();
+}
 
 async function pay(button) {
   const error = $('#payError');
   error.classList.add('d-none');
-  const card = readCard();
-  if (!card) return;
+  const card = submitCredentials ? null : readCard(document, { testOnly: true });
+  if (!submitCredentials && !card) return;
   const plan = state.plans.find((p) => p.planId === state.planId);
   await busy(button, async () => {
     try {
-      const body = { ...state.details, planId: state.planId, card };
-      if (submitCredentials) await submitCredentials(body);
-      else await api('/auth/register', { method: 'POST', body });
+      const body = { ...state.details, planId: state.planId };
+      if (submitCredentials) await submitCredentials(body, 'pay');
+      else await api('/auth/register', { method: 'POST', body: { ...body, card } });
       paymentComplete({
         amount: plan.priceKrw,
         lines: [`Welcome to BinaryFit, ${state.details.firstName}!`, `Your ${plan.planName} membership is active.`],
@@ -132,7 +153,7 @@ async function pay(button) {
     } catch (err) {
       if (err.fields?.email) {
         show(1);
-        showFieldErrors($('#detailsForm'), err);
+        showFieldErrors(detailsForm, err);
         return;
       }
       error.textContent = `${err.message} Your account has not been created yet.`;

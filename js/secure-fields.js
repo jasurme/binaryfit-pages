@@ -2,13 +2,16 @@ import { apiOrigin, ApiError } from './app.js';
 
 // The credential inputs live on the Azure origin. The Pages document sends the
 // non-credential fields and receives the result of the operation.
-export function secureFields(form, mode) {
+export function secureFields(form, mode, {
+  container = form.querySelector('[data-azure-credentials]'),
+  title = 'Secure BinaryFit password fields',
+  onEnter = () => form.requestSubmit(form.querySelector('button[type=submit]') || undefined),
+} = {}) {
   if (!apiOrigin) return null;
 
-  const container = form.querySelector('[data-azure-credentials]');
   if (!container) throw new Error('The secure form is missing its credential container.');
   const frame = document.createElement('iframe');
-  frame.title = 'Secure BinaryFit password fields';
+  frame.title = title;
   frame.className = 'd-block w-100 border-0';
   frame.height = '100';
   const source = new URL('/embed/credential-fields.html', apiOrigin);
@@ -22,11 +25,11 @@ export function secureFields(form, mode) {
     if (event.origin !== apiOrigin || event.source !== frame.contentWindow) return;
     const { type, height } = event.data || {};
     if (type === 'binaryfit:credential-size' && Number.isFinite(height)) {
-      frame.height = String(Math.max(75, Math.min(380, Math.ceil(height))));
+      frame.height = String(Math.max(75, Math.min(540, Math.ceil(height))));
       loaded = true;
       resolveReady();
     } else if (type === 'binaryfit:credential-enter') {
-      form.requestSubmit(form.querySelector('button[type=submit]') || undefined);
+      onEnter();
     }
   }, { signal: events.signal });
   container.replaceChildren(frame);
