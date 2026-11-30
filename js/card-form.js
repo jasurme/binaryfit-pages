@@ -42,9 +42,7 @@ export function cardFields({ save = false, forSignup = false } = {}) {
           <div class="invalid-feedback" data-error="cardCvc"></div>
         </div>
       </div>
-      <div class="form-text">${forSignup
-        ? 'Simulated payment. Enter 16 digits, a future expiry, and a 3-digit CVC.'
-        : `Use test card ${DEMO_CARD}, a future expiry and CVC 123.`}</div>
+      ${forSignup ? '' : html`<div class="form-text">Use test card ${DEMO_CARD}, a future expiry and CVC 123.</div>`}
       ${save ? html`<div class="form-text">Saved cards display the last four digits and expiry.</div>` : ''}
     </div>`;
 }

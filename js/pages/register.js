@@ -129,8 +129,7 @@ $('#toPayment').addEventListener('click', () => {
 
 // ---- Step 3: pay and create the account ---------------------------------
 if (!submitCredentials) {
-  render('#cardBox', html`${cardFields({ save: true, forSignup: true })}
-    <div class="small text-secondary mt-2">This card becomes your default for future demo payments.</div>`);
+  render('#cardBox', cardFields({ forSignup: true }));
   wireCard();
 }
 
