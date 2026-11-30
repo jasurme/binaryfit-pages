@@ -5,12 +5,11 @@ const digits = (value) => String(value ?? '').replace(/\D/g, '');
 
 // A card that always "works" in the demo, shown as the placeholder hint.
 export const DEMO_CARD = '4242 4242 4242 4242';
-const MASTERCARD_TEST = '5555 5555 5555 4444';
 
 const FIELDS = ['cardNumber', 'cardExpiry', 'cardCvc'];
 
 // The markup, dropped into a checkout panel or modal body.
-export function cardFields({ save = false, testOnly = false } = {}) {
+export function cardFields({ save = false, forSignup = false } = {}) {
   if (apiOrigin) {
     return html`<div class="card-fields" data-demo-card>
       <div class="fw-semibold"><i class="bi bi-credit-card-2-front me-2 text-brand"></i>Demo card ending in 4242</div>
@@ -27,7 +26,7 @@ export function cardFields({ save = false, testOnly = false } = {}) {
         <div class="col-12">
           <label class="form-label small mb-1" for="cardNumber">Card number</label>
           <input class="form-control" id="cardNumber" name="cardNumber" type="text" inputmode="numeric"
-                 autocomplete="off" placeholder="${testOnly ? '16-digit test card number' : DEMO_CARD}" maxlength="19" spellcheck="false">
+                 autocomplete="off" placeholder="${forSignup ? '16 digits' : DEMO_CARD}" maxlength="31" spellcheck="false">
           <div class="invalid-feedback" data-error="cardNumber"></div>
         </div>
         <div class="col-6">
@@ -43,8 +42,8 @@ export function cardFields({ save = false, testOnly = false } = {}) {
           <div class="invalid-feedback" data-error="cardCvc"></div>
         </div>
       </div>
-      <div class="form-text">${testOnly
-        ? `Simulated payment. Enter ${DEMO_CARD} or ${MASTERCARD_TEST}, a future expiry, and any 3-digit CVC.`
+      <div class="form-text">${forSignup
+        ? 'Simulated payment. Enter 16 digits, a future expiry, and a 3-digit CVC.'
         : `Use test card ${DEMO_CARD}, a future expiry and CVC 123.`}</div>
       ${save ? html`<div class="form-text">Saved cards display the last four digits and expiry.</div>` : ''}
     </div>`;
@@ -68,7 +67,7 @@ function reformat(input, format) {
   input.setSelectionRange(position, position);
 }
 
-const groupNumber = (value) => digits(value).slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+const groupNumber = (value) => digits(value).replace(/(\d{4})(?=\d)/g, '$1 ');
 const groupExpiry = (value) => {
   const d = digits(value).slice(0, 4);
   return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
@@ -102,14 +101,11 @@ export function resetCard(root = document) {
 }
 
 // Format-only checks. Returns { field: message } for whatever is wrong.
-function cardErrors(root, testOnly) {
+function cardErrors(root) {
   const errors = {};
   const number = digits($('#cardNumber', root)?.value);
   if (!number) errors.cardNumber = 'Enter your card number';
   else if (number.length !== 16) errors.cardNumber = `A card number is 16 digits — you entered ${number.length}`;
-  else if (testOnly && number !== digits(DEMO_CARD) && number !== digits(MASTERCARD_TEST)) {
-    errors.cardNumber = 'Enter one of the test card numbers shown below';
-  }
 
   const expiry = ($('#cardExpiry', root)?.value || '').trim();
   const parts = expiry.match(/^(\d{2})\/(\d{2})$/);
@@ -127,12 +123,12 @@ function cardErrors(root, testOnly) {
 }
 
 // Validates and returns the card to send, or null once the errors are shown.
-export function readCard(root = document, { testOnly = false } = {}) {
+export function readCard(root = document, { forSignup = false } = {}) {
   if ($('[data-demo-card]', root)) {
     const year = String(new Date().getFullYear() + 2).slice(-2);
     return { number: digits(DEMO_CARD), expiry: `12/${year}`, cvc: '123' };
   }
-  const errors = cardErrors(root, testOnly);
+  const errors = cardErrors(root);
   for (const id of FIELDS) {
     const input = $(`#${id}`, root);
     if (!input) continue;
@@ -145,10 +141,12 @@ export function readCard(root = document, { testOnly = false } = {}) {
     $(`#${first}`, root)?.focus();
     return null;
   }
+  const number = digits($('#cardNumber', root).value);
+  // Simulated signup needs only the expiry and last four digits on the server.
   return {
-    number: digits($('#cardNumber', root).value),
+    number: forSignup ? number.slice(-4).padStart(16, '0') : number,
     expiry: $('#cardExpiry', root).value.trim(),
-    cvc: digits($('#cardCvc', root).value),
+    cvc: forSignup ? '000' : digits($('#cardCvc', root).value),
   };
 }
 

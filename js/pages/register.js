@@ -129,15 +129,15 @@ $('#toPayment').addEventListener('click', () => {
 
 // ---- Step 3: pay and create the account ---------------------------------
 if (!submitCredentials) {
-  render('#cardBox', html`${cardFields({ save: true, testOnly: true })}
-    <div class="small text-secondary mt-2">This demo card will be your default for future payments.</div>`);
+  render('#cardBox', html`${cardFields({ save: true, forSignup: true })}
+    <div class="small text-secondary mt-2">This card becomes your default for future demo payments.</div>`);
   wireCard();
 }
 
 async function pay(button) {
   const error = $('#payError');
   error.classList.add('d-none');
-  const card = submitCredentials ? null : readCard(document, { testOnly: true });
+  const card = submitCredentials ? null : readCard(document, { forSignup: true });
   if (!submitCredentials && !card) return;
   const plan = state.plans.find((p) => p.planId === state.planId);
   await busy(button, async () => {
